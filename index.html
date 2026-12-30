@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BizTalk Coach — Global Business English</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+                    },
+                    colors: {
+                        slatebg: '#0f172a',
+                        slatecard: '#1e293b',
+                        slateborder: '#334155',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom scrollbar for a clean Notion/Slack feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.1); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .recording-pulse {
+            animation: pulse-ring 1.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand / Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="globe" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white flex items-center gap-2">
+                        BizTalk Coach
+                        <span class="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">
+                            Overseas Biz Edition
+                        </span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400">US Demo &amp; Remote Team Daily Practice</p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Mode Switcher + API Status & Settings -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <nav class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button id="tab-phrases" onclick="switchTab('phrases')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 bg-indigo-600 text-white shadow-sm">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        <span>핵심 표현 카드</span>
+                    </button>
+                    <button id="tab-chat" onclick="switchTab('chat')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-200">
+                        <i data-lucide="message-square-text" class="w-4 h-4"></i>
+                        <span>퇴근길 회고 대화</span>
+                    </button>
+                </nav>
+
+                <!-- API Connection Status Badge + Settings Button -->
+                <button id="settings-btn" onclick="openSettingsModal()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition" title="Gemini API 설정">
+                    <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="api-status-label" class="hidden md:inline text-slate-300">기본 모드</span>
+                    <i data-lucide="settings" class="w-4 h-4 text-slate-300"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+        <section id="view-phrases" class="space-y-5 flex-1">
+            <!-- Sub-header & Date / Refresh Controls -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h2 class="text-lg font-semibold text-white">실무 핵심 비즈니스 표현</h2>
+                        <span id="today-date-badge" class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300 border border-slate-700"></span>
+                        <span id="phrases-source-badge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/80">기본 내장 세트</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">업무 중 틈틈이 눈으로 익히고, 버튼 하나로 발음을 듣거나 슬랙에 바로 복사하세요.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="refresh-phrases-btn" onclick="generateDailyPhrases(true)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-lucide="refresh-cw" id="refresh-icon" class="w-3.5 h-3.5"></i>
+                        <span id="refresh-btn-text">새 표현 5개 뽑기</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Custom Work Keyword Bar -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="flex items-center gap-2 flex-1">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400 shrink-0 ml-1"></i>
+                    <input
+                        id="keyword-input"
+                        type="text"
+                        placeholder="오늘의 업무 키워드 입력 (예: BHC 콜봇, 온보딩, 일정 지연, 인도네시아 미팅)"
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition"
+                        onkeydown="if(event.key==='Enter'){generateDailyPhrases(true);}"
+                    />
+                </div>
+                <button onclick="generateDailyPhrases(true)" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition shrink-0">
+                    키워드 맞춤 생성
+                </button>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="flex flex-wrap gap-2" id="category-filters">
+                <button onclick="filterCategory('All')" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition" data-cat="All">전체 (All)</button>
+                <button onclick="filterCategory('Demo & US Prep')" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" data-cat="Demo & US Prep">Demo &amp; US Prep</button>
+                <button onclick="filterCategory('Bangladesh Remote Team')" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" data-cat="Bangladesh Remote Team">Bangladesh Team</button>
+                <button onclick="filterCategory('Daily Status Update')" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" data-cat="Daily Status Update">Status Update</button>
+            </div>
+
+            <!-- Cards Grid -->
+            <div id="phrases-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated dynamically by JavaScript -->
+            </div>
+
+            <!-- Quick Tip Banner -->
+            <div class="mt-6 p-4 rounded-xl bg-indigo-950/30 border border-indigo-500/20 flex items-start gap-3">
+                <i data-lucide="sparkles" class="w-5 h-5 text-indigo-400 shrink-0 mt-0.5"></i>
+                <div class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    <span class="font-semibold text-indigo-300">Tip:</span> 표현 카드의 <span class="text-white font-medium">"회고에 바로 써보기"</span> 버튼을 누르면 퇴근길 AI 대화 창에 해당 상황이 자동으로 입력되어 바로 응용 연습을 할 수 있습니다.
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TAB 2: AI Roleplay & Coach (퇴근길 회고)   -->
+        <!-- ========================================= -->
+        <section id="view-chat" class="hidden flex-col flex-1 h-[calc(100vh-8.5rem)] min-h-[540px] bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+            
+            <!-- Chat Header Controls -->
+            <div class="px-4 py-3 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold text-sm">
+                            AX
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-slate-900 rounded-full"></span>
+                    </div>
+                    <div>
+                        <div class="text-sm font-semibold text-white">Alex (Global Biz Colleague)</div>
+                        <div class="text-[11px] text-slate-400">Friendly Manager · English Coaching Mode</div>
+                    </div>
+                </div>
+
+                <!-- Toggles -->
+                <div class="flex items-center gap-2">
+                    <!-- Korean Hint Toggle -->
+                    <button id="toggle-kr-hint" onclick="toggleKoreanHints()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition">
+                        <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                        <span id="kr-hint-label">한글 힌트 ON</span>
+                    </button>
+                    <!-- Auto TTS Toggle -->
+                    <button id="toggle-tts" onclick="toggleAutoTTS()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="AI 답변 자동 음성 재생">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                        <span id="tts-label" class="hidden sm:inline">음성 자동재생 ON</span>
+                    </button>
+                    <!-- Clear Chat -->
+                    <button onclick="resetChat()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="대화 초기화">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Messages Area -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 bg-slate-950/40">
+                <!-- Populated dynamically by JavaScript -->
+            </div>
+
+            <!-- Inline API Key Notice (Shown when no API key is saved) -->
+            <div id="chat-apikey-banner" class="hidden px-4 py-2 bg-amber-500/10 border-t border-amber-500/20 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-[11px] sm:text-xs text-amber-200/90">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                    <span>현재 <strong>기본 모드(Mock 코치)</strong>로 동작 중입니다. Gemini API Key를 등록하면 실시간 맞춤 교정을 받을 수 있어요.</span>
+                </div>
+                <button onclick="openSettingsModal()" class="shrink-0 text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2">
+                    설정 열기
+                </button>
+            </div>
+
+            <!-- Quick Starter Chips (for office discreet typing) -->
+            <div class="px-4 py-2 bg-slate-900/70 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <span class="text-[11px] text-slate-500 shrink-0 font-medium">빠른 시작:</span>
+                <button onclick="fillPrompt('Today I gonna make call-bot of the BHC Irvine which in America region for demonstration.')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                    BHC Irvine 콜봇 데모 (Konglish 테스트)
+                </button>
+                <button onclick="fillPrompt('오늘 방글라데시 에이전트랑 미팅했는데, 교육 일정이 조금 딜레이될 것 같아.')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                    방글라데시 팀 일정 딜레이
+                </button>
+                <button onclick="fillPrompt('I checked the progress of Indonesia project and everything looks good so far.')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                    인도네시아 진행 상황 공유
+                </button>
+            </div>
+
+            <!-- Input Area (Text + Voice) -->
+            <div class="p-3 sm:p-4 bg-slate-900 border-t border-slate-800">
+                <form id="chat-form" onsubmit="handleSendMessage(event)" class="flex items-end gap-2">
+                    <!-- Voice Mic Button -->
+                    <div class="relative shrink-0">
+                        <div id="mic-pulse" class="hidden absolute inset-0 rounded-xl bg-rose-500 recording-pulse"></div>
+                        <button type="button" id="mic-btn" onclick="toggleVoiceInput()" class="relative w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 transition" title="음성으로 말하기 (퇴근길용)">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Text Input -->
+                    <div class="flex-1 relative">
+                        <textarea
+                            id="chat-input"
+                            rows="1"
+                            placeholder="오늘 진행한 업무를 영어, 콩글리시, 또는 한글로 편하게 적어보세요..."
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 resize-none outline-none max-h-32 transition"
+                            onkeydown="handleInputKeydown(event)"
+                        ></textarea>
+                    </div>
+
+                    <!-- Send Button -->
+                    <button type="submit" id="send-btn" class="shrink-0 w-11 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-white transition shadow-lg shadow-indigo-600/20">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+                <div id="voice-status" class="hidden mt-2 text-xs text-rose-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                    <span>음성을 듣고 있습니다... 영어로 편하게 말씀하세요.</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 border border-slate-700 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-msg">복사되었습니다.</span>
+        </div>
+    </div>
+
+    <!-- ========================================= -->
+    <!-- Gemini API Key Settings Modal             -->
+    <!-- ========================================= -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center">
+                        <i data-lucide="key-round" class="w-4 h-4 text-indigo-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-white">Gemini API Key 설정</h3>
+                        <p class="text-[11px] text-slate-400">gemini-2.5-flash · 브라우저 로컬 저장</p>
+                    </div>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="text-xs text-slate-300 leading-relaxed bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                    입력하신 API 키는 코드에 하드코딩되지 않고 <strong>현재 브라우저의 localStorage</strong>(<code class="text-indigo-300">biztalk_gemini_api_key</code>)에만 안전하게 저장됩니다.
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="api-key-input" class="block text-xs font-medium text-slate-300">Google AI Studio API Key</label>
+                    <input
+                        id="api-key-input"
+                        type="password"
+                        placeholder="AIzaSy..."
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-600 outline-none font-mono"
+                    />
+                    <p id="settings-feedback" class="text-[11px] text-slate-400 min-h-[16px]"></p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button onclick="clearApiKey()" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 transition">
+                        키 삭제 (기본 모드)
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button onclick="closeSettingsModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition">
+                            취소
+                        </button>
+                        <button id="save-test-key-btn" onclick="testAndSaveApiKey()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition">
+                            연결 테스트 및 저장
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. Constants & Storage Keys
+        // ==========================================
+        const STORAGE_API_KEY = 'biztalk_gemini_api_key';
+        const STORAGE_DAILY_CACHE = 'biztalk_daily_phrases_cache';
+        const GEMINI_MODEL_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+
+        const DEFAULT_PHRASES = [
+            {
+                id: 1,
+                category: 'Demo & US Prep',
+                english: "I'm currently setting up a demo call-bot for BHC Irvine to showcase our solution.",
+                korean: "우리 솔루션을 시연하기 위해 현재 BHC 어바인점용 데모 콜봇을 구축하고 있습니다.",
+                nuance: "'make' 대신 'set up'이나 'build'를, 'for demonstration' 대신 'to showcase'를 쓰면 훨씬 프로페셔널하게 들립니다.",
+                tag: "BHC Irvine · US Demo"
+            },
+            {
+                id: 2,
+                category: 'Bangladesh Remote Team',
+                english: "Could you give me a quick update on the pipeline? How many shortlisted candidates do we have so far?",
+                korean: "채용 파이프라인 진행 상황을 간단히 공유해 주실 수 있나요? 지금까지 추려진 후보자가 몇 명인가요?",
+                nuance: "방글라데시 에이전트에게 진행 상황과 서류 통과자 수를 정중하지만 명확하게 물을 때 사용합니다.",
+                tag: "Recruiting · Agent"
+            },
+            {
+                id: 3,
+                category: 'Bangladesh Remote Team',
+                english: "Just to make sure we’re on the same page, could you summarize the key takeaways from today’s training?",
+                korean: "서로 제대로 이해했는지 확인차, 오늘 교육의 핵심 내용을 요약해 주실 수 있을까요?",
+                nuance: "원격 근무자 교육 후 지시 사항을 정확히 숙지했는지 부담 없이 체크하는 최고의 비즈니스 표현입니다.",
+                tag: "Onboarding · Training"
+            },
+            {
+                id: 4,
+                category: 'Daily Status Update',
+                english: "Are there any blockers or bottlenecks slowing you down right now? Let me know if you need any clarification.",
+                korean: "지금 진행을 더디게 하는 장애물이나 병목 현상이 있나요? 더 명확한 설명이 필요하면 말씀해 주세요.",
+                nuance: "인도네시아/방글라데시 협업 팀의 이슈를 선제적으로 파악하고 지원할 때 자주 쓰는 문장입니다.",
+                tag: "Sync-up · Support"
+            },
+            {
+                id: 5,
+                category: 'Demo & US Prep',
+                english: "We’re currently making solid progress on the US market prep, though we’re still finalizing a few details with the local side.",
+                korean: "미국 시장 준비는 현재 순조롭게 진행 중이며, 현지 측과 몇 가지 세부 사항을 최종 조율하고 있습니다.",
+                nuance: "대본 없는 미팅에서 미국 사업 준비 현황을 세련되게 브리핑할 때 만능으로 쓸 수 있는 문장입니다.",
+                tag: "US Prep · Briefing"
+            }
+        ];
+
+        // ==========================================
+        // 2. App State
+        // ==========================================
+        let activePhrases = [...DEFAULT_PHRASES];
+        let currentCategory = 'All';
+        let showKoreanHints = true;
+        let autoTTS = true;
+        let isRecording = false;
+        let recognition = null;
+        let isSending = false;
+        let isGeneratingPhrases = false;
+
+        let chatHistory = [
+            {
+                role: 'model',
+                text: "Hey! How did your day go? I heard you've been juggling the US demo prep and coordinating with the Bangladesh team. What did you work on today?",
+                correction: null,
+                koreanHint: "오늘 하루 어땠어? 미국 데모 준비랑 방글라데시 팀 조율하느라 바쁘다고 들었어. 오늘은 어떤 업무를 진행했어?"
+            }
+        ];
+
+        // ==========================================
+        // 3. Date & Local Storage Helpers
+        // ==========================================
+        function getTodayDateString() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getSavedApiKey() {
+            return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+        }
+
+        function updateApiStatusUI() {
+            const key = getSavedApiKey();
+            const dot = document.getElementById('api-status-dot');
+            const label = document.getElementById('api-status-label');
+            const banner = document.getElementById('chat-apikey-banner');
+
+            if (key) {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50";
+                label.textContent = "API 연결됨";
+                label.className = "hidden md:inline text-emerald-300";
+                banner.classList.add('hidden');
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-amber-400";
+                label.textContent = "기본 모드";
+                label.className = "hidden md:inline text-slate-300";
+                banner.classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // 4. Settings Modal Logic
+        // ==========================================
+        function openSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            const input = document.getElementById('api-key-input');
+            const feedback = document.getElementById('settings-feedback');
+            input.value = getSavedApiKey();
+            feedback.textContent = '';
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        async function testAndSaveApiKey() {
+            const input = document.getElementById('api-key-input');
+            const feedback = document.getElementById('settings-feedback');
+            const btn = document.getElementById('save-test-key-btn');
+            const candidateKey = input.value.trim();
+
+            if (!candidateKey) {
+                feedback.textContent = 'API 키를 입력해 주세요.';
+                feedback.className = 'text-[11px] text-rose-400 min-h-[16px]';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '테스트 중...';
+            feedback.textContent = 'Gemini 2.5 Flash 연결을 확인하고 있습니다...';
+            feedback.className = 'text-[11px] text-indigo-300 min-h-[16px]';
+
+            try {
+                const res = await fetch(`${GEMINI_MODEL_URL}?key=${encodeURIComponent(candidateKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: 'Say OK' }] }],
+                        generationConfig: { maxOutputTokens: 5 }
+                    })
+                });
+
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+
+                localStorage.setItem(STORAGE_API_KEY, candidateKey);
+                updateApiStatusUI();
+                feedback.textContent = '연결 성공! 브라우저에 안전하게 저장되었습니다.';
+                feedback.className = 'text-[11px] text-emerald-400 min-h-[16px]';
+                showToast('Gemini API 키가 연결되었습니다!');
+                setTimeout(() => {
+                    closeSettingsModal();
+                    loadDailyPhrasesOnStartup();
+                }, 700);
+            } catch (err) {
+                feedback.textContent = `연결 실패 (${err.message}). 키가 올바른지 확인해 주세요.`;
+                feedback.className = 'text-[11px] text-rose-400 min-h-[16px]';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '연결 테스트 및 저장';
+            }
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem(STORAGE_API_KEY);
+            document.getElementById('api-key-input').value = '';
+            document.getElementById('settings-feedback').textContent = '키가 삭제되어 기본 모드로 전환되었습니다.';
+            document.getElementById('settings-feedback').className = 'text-[11px] text-amber-300 min-h-[16px]';
+            updateApiStatusUI();
+            showToast('API 키가 삭제되었습니다.');
+        }
+
+        // ==========================================
+        // 5. UI Navigation & Utilities
+        // ==========================================
+        window.onload = function() {
+            document.getElementById('today-date-badge').textContent = getTodayDateString();
+            lucide.createIcons();
+            updateApiStatusUI();
+            loadDailyPhrasesOnStartup();
+            renderChatMessages();
+            initSpeechRecognition();
+        };
+
+        function loadDailyPhrasesOnStartup() {
+            const today = getTodayDateString();
+            const sourceBadge = document.getElementById('phrases-source-badge');
+
+            try {
+                const cachedRaw = localStorage.getItem(STORAGE_DAILY_CACHE);
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached.date === today && Array.isArray(cached.phrases) && cached.phrases.length > 0) {
+                        activePhrases = cached.phrases;
+                        sourceBadge.textContent = cached.source === 'ai' ? 'AI 오늘의 표현 (캐시됨)' : '기본 내장 세트';
+                        renderPhrases();
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Cache parse error', e);
+            }
+
+            if (getSavedApiKey()) {
+                generateDailyPhrases(false);
+            } else {
+                activePhrases = [...DEFAULT_PHRASES];
+                sourceBadge.textContent = '기본 내장 세트';
+                renderPhrases();
+            }
+        }
+
+        async function generateDailyPhrases(forceRefresh = false) {
+            const apiKey = getSavedApiKey();
+            if (!apiKey) {
+                openSettingsModal();
+                showToast('새 표현 생성을 위해 Gemini API 키를 먼저 등록해 주세요.');
+                return;
+            }
+            if (isGeneratingPhrases) return;
+
+            const today = getTodayDateString();
+            const keywords = (document.getElementById('keyword-input').value || '').trim();
+            const btn = document.getElementById('refresh-phrases-btn');
+            const btnText = document.getElementById('refresh-btn-text');
+            const icon = document.getElementById('refresh-icon');
+            const sourceBadge = document.getElementById('phrases-source-badge');
+
+            isGeneratingPhrases = true;
+            btn.disabled = true;
+            btnText.textContent = '생성 중...';
+            icon.classList.add('animate-spin');
+
+            try {
+                const keywordPrompt = keywords
+                    ? `Focus heavily on today's actual task keywords provided by the user: "${keywords}".`
+                    : `Mix scenarios across US demo call-bot prep (like BHC Irvine), Indonesia business sync-ups, and Bangladesh remote team recruiting/onboarding/training.`;
+
+                const prompt = `Generate exactly 5 brand-new, natural, practical Business English phrases for a Korean overseas business manager on ${today}.
+${keywordPrompt}
+Use ONLY these exact values for "category": "Demo & US Prep", "Bangladesh Remote Team", or "Daily Status Update".
+Return a JSON object with key "phrases" containing an array of 5 objects, each with:
+- "category": string
+- "english": string (natural spoken business sentence)
+- "korean": string (accurate Korean meaning)
+- "nuance": string (concise 1-sentence Korean tip explaining why this expression sounds professional)
+- "tag": string (short 2-3 word label like "US Demo · Call-bot")`;
+
+                const res = await fetch(`${GEMINI_MODEL_URL}?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    phrases: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                category: { type: "STRING" },
+                                                english: { type: "STRING" },
+                                                korean: { type: "STRING" },
+                                                nuance: { type: "STRING" },
+                                                tag: { type: "STRING" }
+                                            },
+                                            required: ["category", "english", "korean", "nuance", "tag"]
+                                        }
+                                    }
+                                },
+                                required: ["phrases"]
+                            }
+                        }
+                    })
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json();
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const parsed = JSON.parse(rawText);
+
+                if (Array.isArray(parsed.phrases) && parsed.phrases.length > 0) {
+                    activePhrases = parsed.phrases.map((p, idx) => ({ ...p, id: Date.now() + idx }));
+                    localStorage.setItem(STORAGE_DAILY_CACHE, JSON.stringify({
+                        date: today,
+                        source: 'ai',
+                        keywords: keywords,
+                        phrases: activePhrases
+                    }));
+                    sourceBadge.textContent = keywords ? `AI 맞춤 생성 (${keywords})` : 'AI 오늘의 표현';
+                    currentCategory = 'All';
+                    filterCategory('All');
+                    showToast('오늘의 새 비즈니스 표현 5개가 업데이트되었습니다!');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('표현 생성에 실패했습니다. API 키와 네트워크를 확인해 주세요.');
+                if (!forceRefresh) {
+                    activePhrases = [...DEFAULT_PHRASES];
+                    sourceBadge.textContent = '기본 내장 세트';
+                    renderPhrases();
+                }
+            } finally {
+                isGeneratingPhrases = false;
+                btn.disabled = false;
+                btnText.textContent = '새 표현 5개 뽑기';
+                icon.classList.remove('animate-spin');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-16', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-16', 'opacity-0');
+            }, 2200);
+        }
+
+        function copyText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("문장이 클립보드에 복사되었습니다!");
+            } catch (err) {
+                showToast("복사에 실패했습니다.");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast("이 브라우저는 음성 합성을 지원하지 않습니다.");
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.96; // Slightly clear business pace
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // ==========================================
+        // 4. Tab 1: Phrases Rendering
+        // ==========================================
+        function filterCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = "cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition";
+                } else {
+                    btn.className = "cat-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition";
+                }
+            });
+            renderPhrases();
+        }
+
+        function renderPhrases() {
+            const grid = document.getElementById('phrases-grid');
+            const filtered = currentCategory === 'All'
+                ? activePhrases
+                : activePhrases.filter(p => p.category === currentCategory);
+
+            grid.innerHTML = filtered.map(item => `
+                <article class="group bg-slate-900 border border-slate-800 hover:border-indigo-500/40 rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 shadow-sm hover:shadow-indigo-950/20">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-indigo-300 border border-slate-700">
+                                ${item.category}
+                            </span>
+                            <span class="text-[10px] text-slate-500 font-medium">${item.tag}</span>
+                        </div>
+                        <p class="text-base sm:text-[17px] font-semibold text-white leading-snug tracking-tight mb-2.5">
+                            "${item.english}"
+                        </p>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-3">
+                            ${item.korean}
+                        </p>
+                        <div class="text-xs text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 leading-relaxed">
+                            <span class="text-indigo-400 font-medium">💡 Point:</span> ${item.nuance}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="speakText(\`${item.english.replace(/'/g, "\\'")}\`)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition" title="영어 발음 듣기">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                듣기
+                            </button>
+                            <button onclick="copyText(\`${item.english.replace(/'/g, "\\'")}\`)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="문장 복사">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                복사
+                            </button>
+                        </div>
+                        <button onclick="practiceInChat(\`${item.english.replace(/'/g, "\\'")}\`)" class="text-xs font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition">
+                            회고에 써보기
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function practiceInChat(phrase) {
+            switchTab('chat');
+            const input = document.getElementById('chat-input');
+            input.value = phrase;
+            input.focus();
+        }
+
+        // ==========================================
+        // 5. Tab 2: AI Chat & Voice Engine
+        // ==========================================
+        function toggleKoreanHints() {
+            showKoreanHints = !showKoreanHints;
+            const label = document.getElementById('kr-hint-label');
+            const btn = document.getElementById('toggle-kr-hint');
+            label.textContent = showKoreanHints ? '한글 힌트 ON' : '한글 힌트 OFF';
+            btn.className = showKoreanHints
+                ? "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition"
+                : "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-500 border border-slate-800 transition";
+            renderChatMessages();
+        }
+
+        function toggleAutoTTS() {
+            autoTTS = !autoTTS;
+            const label = document.getElementById('tts-label');
+            const btn = document.getElementById('toggle-tts');
+            label.textContent = autoTTS ? '음성 자동재생 ON' : '음성 자동재생 OFF';
+            btn.className = autoTTS
+                ? "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                : "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-500 border border-slate-800 transition";
+        }
+
+        function resetChat() {
+            chatHistory = [
+                {
+                    role: 'model',
+                    text: "Hey! Ready for a quick daily wrap-up? What did you focus on today — the US demo bot or the remote team?",
+                    correction: null,
+                    koreanHint: "안녕! 오늘 업무 짧게 회고해 볼까? 오늘은 미국 데모 봇 작업했어, 아니면 원격 팀 관련 일했어?"
+                }
+            ];
+            renderChatMessages();
+        }
+
+        function fillPrompt(text) {
+            const input = document.getElementById('chat-input');
+            input.value = text;
+            input.focus();
+        }
+
+        function handleInputKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage(e);
+            }
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chat-messages');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function renderChatMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = chatHistory.map((msg, idx) => {
+                if (msg.role === 'user') {
+                    return `
+                        <div class="flex justify-end">
+                            <div class="max-w-[85%] sm:max-w-[75%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-md">
+                                <p class="text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const correctionBox = msg.correction && msg.correction.better ? `
+                        <div class="mb-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-[11px] font-semibold text-amber-300 flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    Better Business Expression
+                                </span>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="speakText(\`${escapeJs(msg.correction.better)}\`)" class="p-1 rounded hover:bg-amber-500/20 text-amber-300 transition" title="발음 듣기">
+                                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button onclick="copyText(\`${escapeJs(msg.correction.better)}\`)" class="p-1 rounded hover:bg-amber-500/20 text-amber-300 transition" title="복사">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-xs sm:text-sm font-medium text-amber-100 leading-snug mb-1">
+                                "${escapeHtml(msg.correction.better)}"
+                            </p>
+                            ${msg.correction.tip ? `<p class="text-[11px] text-amber-200/75 leading-relaxed">${escapeHtml(msg.correction.tip)}</p>` : ''}
+                        </div>
+                    ` : '';
+
+                    const koreanHintBox = showKoreanHints && msg.koreanHint ? `
+                        <div class="mt-2 pt-2 border-t border-slate-700/60 text-xs text-slate-400 leading-relaxed">
+                            <span class="text-indigo-400 font-medium">🇰🇷</span> ${escapeHtml(msg.koreanHint)}
+                        </div>
+                    ` : '';
+
+                    return `
+                        <div class="flex justify-start gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold text-xs shrink-0 mt-0.5">
+                                AX
+                            </div>
+                            <div class="max-w-[88%] sm:max-w-[78%] bg-slate-800/90 border border-slate-700/80 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+                                ${correctionBox}
+                                <div class="flex items-start justify-between gap-3">
+                                    <p class="text-sm text-slate-100 leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</p>
+                                    <button onclick="speakText(\`${escapeJs(msg.text)}\`)" class="shrink-0 p-1 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition" title="답변 듣기">
+                                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                ${koreanHintBox}
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            if (isSending) {
+                container.innerHTML += `
+                    <div class="flex justify-start gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold text-xs shrink-0">
+                            AX
+                        </div>
+                        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style="animation-delay: 0ms;"></span>
+                            <span class="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style="animation-delay: 150ms;"></span>
+                            <span class="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style="animation-delay: 300ms;"></span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function escapeJs(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/'/g, "\\'").replace(/\n/g, ' ');
+        }
+
+        // ==========================================
+        // 6. Voice Input (Web Speech API)
+        // ==========================================
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = true;
+            recognition.continuous = false;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                document.getElementById('mic-pulse').classList.remove('hidden');
+                document.getElementById('mic-btn').classList.add('text-rose-400', 'border-rose-500/50');
+                document.getElementById('voice-status').classList.remove('hidden');
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                document.getElementById('chat-input').value = transcript;
+            };
+
+            recognition.onerror = () => {
+                stopVoiceInput();
+                showToast("음성 인식 중 오류가 발생했습니다. 다시 시도해 주세요.");
+            };
+
+            recognition.onend = () => {
+                stopVoiceInput();
+            };
+        }
+
+        function toggleVoiceInput() {
+            if (!recognition) {
+                showToast("이 브라우저는 음성 인식을 지원하지 않습니다 (Chrome 권장).");
+                return;
+            }
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        }
+
+        function stopVoiceInput() {
+            isRecording = false;
+            document.getElementById('mic-pulse').classList.add('hidden');
+            document.getElementById('mic-btn').classList.remove('text-rose-400', 'border-rose-500/50');
+            document.getElementById('voice-status').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 7. Gemini API Integration (Structured JSON)
+        // ==========================================
+        async function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const userText = input.value.trim();
+            if (!userText || isSending) return;
+
+            input.value = '';
+            chatHistory.push({ role: 'user', text: userText });
+            isSending = true;
+            document.getElementById('send-btn').disabled = true;
+            renderChatMessages();
+
+            try {
+                const aiResponse = await callGeminiCoach(userText);
+                chatHistory.push({
+                    role: 'model',
+                    text: aiResponse.reply,
+                    correction: aiResponse.corrected ? {
+                        better: aiResponse.corrected,
+                        tip: aiResponse.tip
+                    } : null,
+                    koreanHint: aiResponse.reply_ko
+                });
+
+                if (autoTTS && aiResponse.reply) {
+                    speakText(aiResponse.reply);
+                }
+            } catch (error) {
+                chatHistory.push({
+                    role: 'model',
+                    text: "Sorry, I had a quick connection hiccup. Could you try saying that again?",
+                    correction: null,
+                    koreanHint: "일시적인 연결 오류가 발생했어요. 우측 상단 ⚙️ 설정에서 Gemini API 키를 확인하거나 다시 시도해 주세요."
+                });
+            } finally {
+                isSending = false;
+                document.getElementById('send-btn').disabled = false;
+                renderChatMessages();
+            }
+        }
+
+        async function callGeminiCoach(latestUserText) {
+            const apiKey = getSavedApiKey();
+
+            // Fallback mock coach when no API key is configured
+            if (!apiKey) {
+                await new Promise(res => setTimeout(res, 500));
+                return {
+                    corrected: "I worked on the US demo prep and synced up with the remote team today.",
+                    tip: "기본 모드(Mock) 예시 교정입니다. 우측 상단 ⚙️ 버튼에서 Gemini API 키를 등록하면 실제 문장에 맞는 실시간 교정을 받을 수 있어요!",
+                    reply: "Got it! Sounds like a productive day. What's the biggest blocker or priority you need to tackle tomorrow?",
+                    reply_ko: "알겠어! 알찬 하루였네. 내일 가장 먼저 해결해야 할 이슈나 우선순위는 뭐야?"
+                };
+            }
+
+            const apiUrl = `${GEMINI_MODEL_URL}?key=${encodeURIComponent(apiKey)}`;
+
+            const systemInstruction = `You are Alex, a friendly, sharp global business colleague and coach helping a Korean overseas business / AI solution planner (who works on US demos like BHC Irvine call-bot and manages remote teams in Bangladesh and Indonesia).
+The user may write in English, Konglish, or Korean (or mixed).
+Respond ONLY with a valid JSON object matching the schema:
+- "corrected": A polished, natural business English rewrite of what the user just said (or null if their English was already completely natural and native-like).
+- "tip": A concise 1-sentence explanation in Korean of why the rewrite sounds more natural in business (empty string if no correction).
+- "reply": Your natural, conversational English response reacting to their work update, ending with ONE relevant follow-up question to keep the 30-minute commute conversation going.
+- "reply_ko": A natural Korean translation of your "reply" so the user can check their understanding if needed.`;
+
+            const contents = chatHistory.slice(-8).map(m => ({
+                role: m.role === 'user' ? 'user' : 'model',
+                parts: [{ text: m.text }]
+            }));
+
+            const payload = {
+                contents: contents,
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            corrected: { type: "STRING", nullable: true },
+                            tip: { type: "STRING" },
+                            reply: { type: "STRING" },
+                            reply_ko: { type: "STRING" }
+                        },
+                        required: ["reply", "reply_ko", "tip"]
+                    }
+                }
+            };
+
+            let response;
+            const delays = [1000, 2000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break;
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                }
+                await new Promise(res => setTimeout(res, delays[attempt]));
+            }
+
+            if (!response || !response.ok) {
+                throw new Error('API request failed');
+            }
+
+            const result = await response.json();
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Empty model response');
+
+            return JSON.parse(rawText);
+        }
+    </script>
+</body>
+</html>
