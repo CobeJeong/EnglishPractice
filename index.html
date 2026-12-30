@@ -680,6 +680,30 @@ Return a JSON object with key "phrases" containing an array of 5 objects, each w
         // ==========================================
         // 4. Tab 1: Phrases Rendering
         // ==========================================
+        function switchTab(tab) {
+            const viewPhrases = document.getElementById('view-phrases');
+            const viewChat = document.getElementById('view-chat');
+            const tabPhrases = document.getElementById('tab-phrases');
+            const tabChat = document.getElementById('tab-chat');
+
+            if (tab === 'phrases') {
+                viewPhrases.classList.remove('hidden');
+                viewChat.classList.add('hidden');
+                viewChat.classList.remove('flex');
+
+                tabPhrases.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 bg-indigo-600 text-white shadow-sm";
+                tabChat.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-200";
+            } else {
+                viewPhrases.classList.add('hidden');
+                viewChat.classList.remove('hidden');
+                viewChat.classList.add('flex');
+
+                tabChat.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 bg-indigo-600 text-white shadow-sm";
+                tabPhrases.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-200";
+                scrollToBottom();
+            }
+            lucide.createIcons();
+        }
         function filterCategory(cat) {
             currentCategory = cat;
             document.querySelectorAll('.cat-btn').forEach(btn => {
